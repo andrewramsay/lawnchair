@@ -62,6 +62,21 @@ Full plan: `/home/adr/.claude/plans/i-have-been-using-effervescent-glacier.md`. 
 
 Legend: ☐ todo · ◐ in progress · ☑ done
 
+## Outstanding / next session (resume here)
+
+Phases 1–5 done and committed on `nova` (daily-driven). Optional leftovers, none blocking:
+
+- **Stage 5 polish — drawer category refresh:** after "Move to category", `MoveToCategory.onClick` calls `launcher.recreate()` (brief flash) because the drawer folder list loads once (`LawnchairAlphabeticalAppsList.observeFolders` uses `observeOnce`). Replace with a lighter in-place refresh: re-query folders + `onCategoriesChanged` + `onAppsUpdated` (or switch `observeFolders` to a live observer that survives).
+- **Tab-strip styling:** current strip is functional (plain TextViews, `SurfaceDimColor` bg, white/gray). Could match Material theme colors / active underline, and confirm it looks right in light mode.
+- **Backup hardening:** add a WAL `checkpoint()` in `LawnchairBackup.create()` before packing (see Phase 5).
+- **Upstream restore-twice bug:** investigate + report upstream (see Phase 5). Not our bug.
+- **Trial rebase:** `git fetch upstream && git rebase upstream/16-dev` on `nova` to confirm the guarded edits replay cleanly. Only 4 core files touched (all commented `// nova fork`): `DeviceProfile.java`, `FolderGridOrganizer.java`, `Folder.java`, `FolderSpringAnimatorSet.kt`. Phase 3 touches zero core files.
+- **Push to fork:** `nova` + `upstream-base` tag are **not yet pushed** to `origin` (github.com/andrewramsay/lawnchair). Recommended before/after switching machines.
+
+**Resuming on another machine:** the repo lives in Seafile (`/home/adr/Seafile/personal/mylauncher/lawnchair`), so it should sync including `.git` — but safest is to `git push origin nova upstream-base` from this machine first, then pull on the other. On the new machine you still need per-machine setup: `git submodule update --init --recursive`, a `local.properties` with `sdk.dir=<Android SDK path>`, JDK 21, and a connected device. Build/run + gotchas are documented above. Custom app id `app.lawnchair.nova`.
+
+---
+
 ### Step 0 — Setup ☑
 Remotes rewired, `nova` branch + `upstream-base` tag, `local.properties`, submodule init. Baseline build **green** (`assembleLawnWithQuickstepNightlyDebug`, 6m28s) → known-good baseline established.
 
