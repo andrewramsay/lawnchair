@@ -806,7 +806,8 @@ class PreferenceManager2 @Inject constructor(
 
     val doubleTapGestureHandler = serializablePreference<GestureHandlerConfig>(
         key = stringPreferencesKey("double_tap_gesture_handler"),
-        defaultValue = GestureHandlerConfig.Sleep,
+        // nova fork: double-tap home opens the app drawer by default (preferred over swipe).
+        defaultValue = GestureHandlerConfig.OpenAppDrawer,
     )
 
     val sleepMode = preference(
