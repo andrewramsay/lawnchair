@@ -69,9 +69,14 @@ Remotes rewired, `nova` branch + `upstream-base` tag, `local.properties`, submod
 
 **Build state:** Phase 1 complete & signed off on Pixel 8a. Verified: no dock gap (bottom factor 1.1), no dock search bar, dock folder opens flush + dock stays put on open, transparent folder previews, rounded-rect icons, adaptive grid, tightened open-folder (icons 0.72, symmetric padding, 10px inter-icon gutter, small dock→folder gap). Committed on `nova`.
 
-### Phase 2 — Disable unwanted features via ONE master toggle ☐
-Single `novaMinimalMode` pref (default true). Existing-toggle features OR'd off at their read sites (drawer search, smartspace/At-a-Glance, search results). No-toggle features gated on the flag: animations (0-duration in anim framework), widget picker (guard in `LauncherOptionsPopup`), dock/home search bar, notification dots (leave OS-controlled).
-- The home-screen top-left **"Welcome to Lawnchair / Swipe up…" onboarding card** is the Smartspace `OnboardingProvider` — killed by `enableSmartspace = false` (part of the smartspace disable above). No separate toggle.
+### Phase 2 — Disable unwanted features ☑
+**Design change:** dropped the runtime `novaMinimalMode` master toggle in favour of default-flips + build flags (simpler, cleaner; user was fine with this since they won't re-enable individually). Features with their own settings toggle are flipped off by default (still individually re-enablable); the rest use compile-time flags.
+- **At-a-Glance / Smartspace** → `config_default_enable_smartspace = false` (kills the "Tap to set up" `OnboardingProvider` card). Keeps its own toggle.
+- **App-drawer search bar** → `config_default_hide_app_drawer_search_bar = true`. Keeps its own toggle.
+- **Widgets** → `BuildConfigs.WIDGETS_ENABLED = false` (no picker/support). Widgets entry also hidden from the workspace long-press popup (`LauncherOptionsPopup.kt`, gated on `WIDGETS_ENABLED`).
+- **Notification dots** → `BuildConfigs.NOTIFICATION_DOTS_ENABLED = false`.
+- **Animations** → rely on the OS "Remove animations" setting (Launcher3 animators respect the animator duration scale); no app code.
+- Already off from earlier: home rotation, icon packs, dock/home search bar.
 
 ### Phase 3 — Swipeable looping category drawer ☐
 Extend native Personal/Work paged tabs to N categories. Category data = existing Drawer Folders Room DB (`data/folder/`, already has one-app-one-group exclusivity). Clone `WorkProfileManager` per category; N dynamic tab buttons in `PersonalWorkSlidingTabStrip`; add looping to `AllAppsPagedView`; `shouldShowTabs()` true when categories exist. Assignment = new long-press `SystemShortcut` in `LawnchairShortcut.kt` (clone `Customize`). Uncategorized → default "Apps" tab.
@@ -97,6 +102,9 @@ _(keep this list current as prefs are added)_
 - `config_default_folder_preview_background_opacity`: `1.0` → `0.0` (transparent closed-folder icon bg).
 - `config_default_hotseat_bottom_factor`: `1.0` → `1.1` (Nova-matched gap above nav bar; live-tunable via Dock slider).
 - `config_default_folder_background_opacity`: `1.0` → `0.6` (translucent open-folder panel).
+- `config_default_enable_smartspace`: `true` → `false` (no At-a-Glance).
+- `config_default_hide_app_drawer_search_bar`: `false` → `true` (no drawer search).
+- `BuildConfigs.WIDGETS_ENABLED`: `true` → `false` · `BuildConfigs.NOTIFICATION_DOTS_ENABLED`: `true` → `false`.
 
 ### Core Launcher3 files touched (watch on rebase)
 - `DeviceProfile.java` — `updateHotseatSizes()` gapless branch.

@@ -36,8 +36,8 @@ public final class BuildConfigs {
      */
     public static final boolean IS_DEBUG_DEVICE = false;
 
-    // Flag to control widgets support in Launcher
-    public static final boolean WIDGETS_ENABLED = true;
-    // Flag to control notification dots support in Launcher
-    public static final boolean NOTIFICATION_DOTS_ENABLED = true;
+    // nova fork: widgets disabled (no widget picker / support). Flip to true to restore.
+    public static final boolean WIDGETS_ENABLED = false;
+    // nova fork: notification dots disabled (user relies on real notifications). Flip to true to restore.
+    public static final boolean NOTIFICATION_DOTS_ENABLED = false;
 }

@@ -149,6 +149,8 @@ object LauncherOptionsPopup {
                 }
             }
             .filter { it.identifier != "default_page" || !launcher.workspace.isCurrentPageDefault }
+            // nova fork: hide the Widgets entry when widgets are disabled (BuildConfigs.WIDGETS_ENABLED)
+            .filter { it.identifier != "widgets" || com.android.launcher3.BuildConfigs.WIDGETS_ENABLED }
             .mapNotNull { optionsList[it.identifier] }
             .forEach { options.add(it) }
 
