@@ -85,6 +85,7 @@ import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.Alarm;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.DragSource;
 import com.android.launcher3.DropTarget;
 import com.android.launcher3.ExtendedEditText;
@@ -137,6 +138,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.patrykmichalik.opto.core.PreferenceExtensionsKt;
+import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.ColorOption;
 import app.lawnchair.theme.color.tokens.ColorTokens;
@@ -180,6 +182,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
      */
     public static final int SCROLL_HINT_DURATION = 500;
     private static final int RESCROLL_EXTRA_DELAY = 150;
+
+    // nova fork: how far (dp) a dock folder is nudged down toward the dock when it opens, to
+    // tighten the gap between the dock and the open folder. Tune to taste.
+    private static final int NOVA_DOCK_FOLDER_GAP_DP = 16;
 
     public static final int SCROLL_NONE = -1;
     public static final int SCROLL_LEFT = 0;
@@ -1407,13 +1413,31 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         int centeredLeft = centerX - width / 2;
         int centeredTop = centerY - height / 2;
 
-        sTempRect.set(mActivityContext.getFolderBoundingBox());
-        int left = Utilities.boundToRange(centeredLeft, sTempRect.left, sTempRect.right - width);
-        int top = Utilities.boundToRange(centeredTop, sTempRect.top, sTempRect.bottom - height);
-        int[] inOutPosition = new int[]{left, top};
-        mActivityContext.updateOpenFolderPosition(inOutPosition, sTempRect, width, height);
-        left = inOutPosition[0];
-        top = inOutPosition[1];
+        int left;
+        int top;
+        boolean gaplessDockFolder = mInfo != null
+                && mInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
+                && PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getDockGaplessMode());
+        if (gaplessDockFolder) {
+            // nova fork: dock folders open flush above the dock icon (centered on it and
+            // clamped to the screen) instead of being clamped into the workspace page area,
+            // which otherwise leaves a large gap between the dock and the open folder.
+            DeviceProfile dp = mActivityContext.getDeviceProfile();
+            int screenWidth = dp.getDeviceProperties().getAvailableWidthPx();
+            left = Utilities.boundToRange(centeredLeft, 0, Math.max(0, screenWidth - width));
+            // nova fork: sit just above the dock. Nudge the folder down toward the dock so the
+            // gap is tight (thumb-reachable). Tunable via NOVA_DOCK_FOLDER_GAP_DP.
+            int gapReduction = Math.round(NOVA_DOCK_FOLDER_GAP_DP * getResources().getDisplayMetrics().density);
+            top = Math.max(0, sTempRect.top - height + gapReduction);
+        } else {
+            sTempRect.set(mActivityContext.getFolderBoundingBox());
+            left = Utilities.boundToRange(centeredLeft, sTempRect.left, sTempRect.right - width);
+            top = Utilities.boundToRange(centeredTop, sTempRect.top, sTempRect.bottom - height);
+            int[] inOutPosition = new int[]{left, top};
+            mActivityContext.updateOpenFolderPosition(inOutPosition, sTempRect, width, height);
+            left = inOutPosition[0];
+            top = inOutPosition[1];
+        }
 
         int folderPivotX = width / 2 + (centeredLeft - left);
         int folderPivotY = height / 2 + (centeredTop - top);

@@ -95,44 +95,30 @@ public class FolderGridOrganizer {
 
     /**
      * Calculates the grid size such that {@param count} items can fit in the grid.
-     * The grid size is calculated such that countY <= countX and countX = ceil(sqrt(count)) while
-     * maintaining the restrictions of {@link #mMaxCountX} &amp; {@link #mMaxCountY}.
+     *
+     * nova fork: adaptive Nova-style layout instead of the upstream square-ish fit.
+     * 1-2 items => single row; 3-4 => 2x2; 5-6 => 3 cols x 2 rows; 7-8 => 4x2; beyond
+     * that extra rows are added. Columns are capped at {@link #mMaxCountX} and rows at
+     * {@link #mMaxCountY} (past which the folder paginates via {@link #mMaxItemsPerPage}).
      */
     private void calculateGridSize(int count) {
-        boolean done;
-        int gridCountX = mCountX;
-        int gridCountY = mCountY;
-
-        if (count >= mMaxItemsPerPage) {
-            gridCountX = mMaxCountX;
-            gridCountY = mMaxCountY;
-            done = true;
+        int countX;
+        int countY;
+        if (count <= 0) {
+            countX = 0;
+            countY = 0;
+        } else if (count <= 2) {
+            // 1-2 apps: a single row.
+            countX = count;
+            countY = 1;
         } else {
-            done = false;
+            // 3+ apps: at most 2 apps per column until columns are capped, then grow rows.
+            countX = Math.min(mMaxCountX, (count + 1) / 2); // ceil(count / 2)
+            countY = (count + countX - 1) / countX;         // ceil(count / countX)
         }
 
-        while (!done) {
-            int oldCountX = gridCountX;
-            int oldCountY = gridCountY;
-            if (gridCountX * gridCountY < count) {
-                // Current grid is too small, expand it
-                if ((gridCountX <= gridCountY || gridCountY == mMaxCountY)
-                        && gridCountX < mMaxCountX) {
-                    gridCountX++;
-                } else if (gridCountY < mMaxCountY) {
-                    gridCountY++;
-                }
-                if (gridCountY == 0) gridCountY++;
-            } else if ((gridCountY - 1) * gridCountX >= count && gridCountY >= gridCountX) {
-                gridCountY = Math.max(0, gridCountY - 1);
-            } else if ((gridCountX - 1) * gridCountY >= count) {
-                gridCountX = Math.max(0, gridCountX - 1);
-            }
-            done = gridCountX == oldCountX && gridCountY == oldCountY;
-        }
-
-        mCountX = gridCountX;
-        mCountY = gridCountY;
+        mCountX = Math.min(countX, mMaxCountX);
+        mCountY = Math.min(countY, mMaxCountY);
     }
 
     /**

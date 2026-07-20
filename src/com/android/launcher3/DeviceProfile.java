@@ -923,6 +923,12 @@ public class DeviceProfile {
                     + getHotseatProfile().getQsbVisualHeight()
                     + hotseatBarBottomSpacePx
                     + extraRowsHeight;
+        } else if (PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getDockGaplessMode())) {
+            // nova fork: gapless dock — no reserved QSB space/height, so the dock sits
+            // flush above the nav bar (bottom space only). Pairs with hotseatMode=disabled.
+            hotseatBarSizePx = hotseatIconSizePx
+                    + hotseatBarBottomSpacePx
+                    + extraRowsHeight;
         } else {
             hotseatBarSizePx = hotseatIconSizePx
                     + hotseatQsbSpace
@@ -1499,6 +1505,28 @@ public class DeviceProfile {
         }
     }
 
+    /**
+     * nova fork: tighten the open folder to Nova proportions — smaller icons/cells and much less
+     * top/footer padding. Folder labels are hidden, so the label/footer space is otherwise wasted.
+     * Applied after the (responsive) folder cell size is computed.
+     */
+    private void applyNovaFolderTightening() {
+        final float iconScale = 0.72f;      // icons ~72% of stock (Nova-tight)
+        final float cellWidthScale = 0.72f; // narrower columns to match, keeps spacing ratio
+        final float cellHeightMult = 1.2f; // row height relative to (scaled) icon — tight, no label
+        final float topPaddingScale = 0.25f;
+        folderChildIconSizePx = Math.round(folderChildIconSizePx * iconScale);
+        folderCellWidthPx = Math.round(folderCellWidthPx * cellWidthScale);
+        folderCellHeightPx = Math.round(folderChildIconSizePx * cellHeightMult);
+        folderContentPaddingTop = Math.round(folderContentPaddingTop * topPaddingScale);
+        // Match the bottom (footer) padding to the top so the edge gaps are symmetric.
+        folderFooterHeightPx = folderContentPaddingTop;
+        // nova fork: extra spacing *between* icons via an inter-cell gutter (internal spacing only;
+        // outer padding untouched). Added on top of the intra-cell gap.
+        final int gutterPx = 10;
+        folderCellLayoutBorderSpacePx = new Point(gutterPx, gutterPx);
+    }
+
     private void updateFolderCellSize(float scale, Resources res) {
         int minLabelTextSize = pxFromSp(MIN_FOLDER_TEXT_SIZE_SP, mMetrics, scale);
         if (mIsResponsiveGrid) {
@@ -1538,6 +1566,7 @@ public class DeviceProfile {
             folderLabelTextSizePx = Math.max(minLabelTextSize,
                     (int) (folderChildTextSizePx * folderLabelTextScale));
             maxFolderChildTextLineCount = cellContentDimensions.getMaxLineCount();
+            applyNovaFolderTightening();
             return;
         }
 
@@ -1600,6 +1629,10 @@ public class DeviceProfile {
 
         folderLabelTextSizePx *= mTextFactors.getIconFolderTextSizeFactor();
         folderChildTextSizePx *= mTextFactors.getIconFolderTextSizeFactor();
+
+        // nova fork: apply the same tightening on the non-responsive path (the responsive path
+        // returns earlier, after its own applyNovaFolderTightening() call).
+        applyNovaFolderTightening();
     }
 
     public void updateInsets(Rect insets) {

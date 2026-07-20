@@ -29,6 +29,7 @@ import android.view.View
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_ALPHA
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_PIXELS
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_SCALE
+import app.lawnchair.preferences2.PreferenceManager2
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.LauncherAnimUtils
 import com.android.launcher3.LauncherAnimUtils.SCALE_PROPERTY
@@ -37,6 +38,7 @@ import com.android.launcher3.Utilities.isDarkTheme
 import com.android.launcher3.anim.SpringAnimationBuilder
 import com.android.launcher3.apppairs.AppPairIcon
 import com.android.launcher3.folder.ClippedFolderIconLayoutRule.MAX_NUM_ITEMS_IN_PREVIEW
+import com.patrykmichalik.opto.core.firstBlocking
 
 /** Holder for Animators created from [FolderAnimationSpringBuilderManager] */
 class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
@@ -350,32 +352,41 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
                 property = LauncherAnimUtils.VIEW_ALPHA,
                 view = scrimView,
             )
-            playSpringAnimation(
-                context = context,
-                animatorSet = animatorSet,
-                isOpening = isOpening,
-                startDelay = 0,
-                stiffness = STIFFNESS_LAUNCHER_SCRIM,
-                damping = DAMPING_LAUNCHER_SCRIM,
-                startValue = 1f,
-                endValue = LAUNCHER_SCALE,
-                minVisibleChange = MIN_VISIBLE_CHANGE_SCALE,
-                property = SCALE_PROPERTY,
-                view = workspace,
-            )
-            playSpringAnimation(
-                context = context,
-                animatorSet = animatorSet,
-                isOpening = isOpening,
-                startDelay = 0,
-                stiffness = STIFFNESS_LAUNCHER_SCRIM,
-                damping = DAMPING_LAUNCHER_SCRIM,
-                startValue = 1f,
-                endValue = LAUNCHER_SCALE,
-                minVisibleChange = MIN_VISIBLE_CHANGE_SCALE,
-                property = SCALE_PROPERTY,
-                view = hotseat,
-            )
+            // nova fork: keep the dim scrim, but skip the workspace/hotseat scale-down so the dock
+            // stays fixed when a folder opens (no annoying shift/shrink). Reset to 1f defensively.
+            val suppressLauncherScale =
+                PreferenceManager2.getInstance(context).dockGaplessMode.firstBlocking()
+            if (suppressLauncherScale) {
+                SCALE_PROPERTY.set(workspace, 1f)
+                SCALE_PROPERTY.set(hotseat, 1f)
+            } else {
+                playSpringAnimation(
+                    context = context,
+                    animatorSet = animatorSet,
+                    isOpening = isOpening,
+                    startDelay = 0,
+                    stiffness = STIFFNESS_LAUNCHER_SCRIM,
+                    damping = DAMPING_LAUNCHER_SCRIM,
+                    startValue = 1f,
+                    endValue = LAUNCHER_SCALE,
+                    minVisibleChange = MIN_VISIBLE_CHANGE_SCALE,
+                    property = SCALE_PROPERTY,
+                    view = workspace,
+                )
+                playSpringAnimation(
+                    context = context,
+                    animatorSet = animatorSet,
+                    isOpening = isOpening,
+                    startDelay = 0,
+                    stiffness = STIFFNESS_LAUNCHER_SCRIM,
+                    damping = DAMPING_LAUNCHER_SCRIM,
+                    startValue = 1f,
+                    endValue = LAUNCHER_SCALE,
+                    minVisibleChange = MIN_VISIBLE_CHANGE_SCALE,
+                    property = SCALE_PROPERTY,
+                    view = hotseat,
+                )
+            }
             animatorSet.addListener(FolderScrimAnimationListener(scrimView, isOpening, launcher))
         }
 

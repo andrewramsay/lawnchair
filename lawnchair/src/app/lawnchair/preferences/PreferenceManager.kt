@@ -98,13 +98,16 @@ class PreferenceManager @Inject constructor(
         else -> LayoutConfig(4, 4, 7)
     }
 
-    val hotseatColumns = IntPref("pref_hotseatColumns", calculatedGridSpec.hotseatColumns, reloadGrid)
-    val hotseatColumnsUnfolded = IntPref("pref_hotseatColumnsUnfolded", calculatedGridSpec.hotseatColumnsUnfolded, reloadGrid)
+    // nova fork: default to 7 dock slots (Nova-style row of folders). Slider range is 3..10.
+    val hotseatColumns = IntPref("pref_hotseatColumns", 7, reloadGrid)
+    val hotseatColumnsUnfolded = IntPref("pref_hotseatColumnsUnfolded", 7, reloadGrid)
     val hotseatRows = IntPref("pref_hotseatRows", 1, reloadGrid)
     val workspaceColumns = IntPref("pref_workspaceColumns", calculatedGridSpec.workspaceColumns)
     val workspaceRows = IntPref("pref_workspaceRows", calculatedGridSpec.workspaceRows)
     val workspaceIncreaseMaxGridSize = BoolPref("pref_workspace_increase_max_grid_size", false)
-    val folderRows = IdpIntPref("pref_folderRows", { numFolderRows[INDEX_DEFAULT] }, reloadGrid)
+    // nova fork: force 4 max rows so the adaptive folder grid can add rows past 8 apps
+    // (see FolderGridOrganizer.calculateGridSize). Max single-page capacity = 4x4 = 16.
+    val folderRows = IdpIntPref("pref_folderRows", { 4 }, reloadGrid)
 
     val drawerOpacity = FloatPref("pref_drawerOpacity", .5f, recreate)
     val coloredBackgroundLightness = FloatPref("pref_coloredBackgroundLightness", 1F)

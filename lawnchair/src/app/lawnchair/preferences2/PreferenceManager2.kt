@@ -132,6 +132,14 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.restart() },
     )
 
+    // nova fork: when true, the dock sits flush above the nav bar with no reserved
+    // QSB gap (see DeviceProfile.updateHotseatSizes). Pairs with hotseatMode=disabled.
+    val dockGaplessMode = preference(
+        key = booleanPreferencesKey(name = "nova_dock_gapless_mode"),
+        defaultValue = true,
+        onSet = { reloadHelper.reloadGrid() },
+    )
+
     val iconShape = preference(
         key = stringPreferencesKey(name = "icon_shape"),
         defaultValue = IconShape.fromString(
@@ -487,7 +495,9 @@ class PreferenceManager2 @Inject constructor(
 
     val showIconLabelsOnHomeScreenFolder = preference(
         key = booleanPreferencesKey(name = "show_icon_labels_on_home_screen_folder"),
-        defaultValue = context.resources.getBoolean(R.bool.config_default_show_icon_labels_on_home_screen),
+        // nova fork: default off (Nova-style label-less folders). Home-screen labels
+        // stay on via the separate showIconLabelsOnHomeScreen pref above.
+        defaultValue = false,
         onSet = { reloadHelper.reloadGrid() },
     )
 
@@ -687,7 +697,9 @@ class PreferenceManager2 @Inject constructor(
 
     val folderColumns = idpPreference(
         key = intPreferencesKey(name = "folder_columns"),
-        defaultSelector = { numFolderColumns[INDEX_DEFAULT] },
+        // nova fork: force 4 max columns so the adaptive folder grid can reach the
+        // Nova 2x4 shape for 7-8 apps (see FolderGridOrganizer.calculateGridSize).
+        defaultSelector = { 4 },
         onSet = { reloadHelper.reloadGrid() },
     )
 
