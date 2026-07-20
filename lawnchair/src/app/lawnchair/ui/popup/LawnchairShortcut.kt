@@ -6,6 +6,7 @@ import android.app.AppGlobals
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
@@ -17,11 +18,15 @@ import android.view.View
 import android.widget.Toast
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
 import app.lawnchair.LawnchairLauncher
+import app.lawnchair.data.folder.service.FolderService
 import app.lawnchair.override.CustomizeAppDialog
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.views.ComposeBottomSheet
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_TASK
@@ -51,11 +56,85 @@ class LawnchairShortcut {
                 }
             }
 
+        // nova fork: long-press an app -> assign it to a drawer category (exclusive). Only shown
+        // when category-tabs mode is on.
+        val MOVE_TO_CATEGORY =
+            SystemShortcut.Factory { activity: LawnchairLauncher, itemInfo, originalView ->
+                val prefs2 = PreferenceManager2.getInstance(activity)
+                if (!prefs2.drawerCategoryTabs.firstCached()) {
+                    null
+                } else {
+                    getAppInfo(activity, itemInfo)?.let { MoveToCategory(activity, it, itemInfo, originalView) }
+                }
+            }
+
+        // nova fork: a DeviceDefault alert-dialog theme matching the current day/night mode, so
+        // native AlertDialogs (e.g. the category picker) are readable in dark mode.
+        private fun resolveDialogTheme(context: Context): Int {
+            val isNight = context.resources.configuration.uiMode and
+                Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            return if (isNight) {
+                android.R.style.Theme_DeviceDefault_Dialog_Alert
+            } else {
+                android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
+            }
+        }
+
         private fun getAppInfo(launcher: LawnchairLauncher, itemInfo: ItemInfo): ModelAppInfo? {
             if (itemInfo is ModelAppInfo) return itemInfo
             if (itemInfo.itemType != ITEM_TYPE_APPLICATION) return null
             val key = ComponentKey(itemInfo.targetComponent, itemInfo.user)
             return launcher.appsView.appsStore.getApp(key)
+        }
+
+        class MoveToCategory(
+            private val launcher: LawnchairLauncher,
+            private val appInfo: ModelAppInfo,
+            itemInfo: ItemInfo,
+            originalView: View,
+        ) : SystemShortcut<LawnchairLauncher>(
+            R.drawable.ic_edit,
+            R.string.nova_move_to_category,
+            launcher,
+            itemInfo,
+            originalView,
+        ) {
+            override fun onClick(v: View) {
+                AbstractFloatingView.closeAllOpenViews(launcher)
+                val service = FolderService.INSTANCE.get(launcher)
+                val key = appInfo.toComponentKey().toString()
+                launcher.lifecycleScope.launch {
+                    val folders = service.getFoldersFlow().first()
+                    val labels = buildList {
+                        add(launcher.getString(R.string.nova_category_none))
+                        addAll(folders.map { it.title })
+                    }.toTypedArray()
+                    AlertDialog.Builder(launcher, resolveDialogTheme(launcher))
+                        .setTitle(R.string.nova_move_to_category)
+                        .setItems(labels) { _, which ->
+                            launcher.lifecycleScope.launch {
+                                // Exclusive: remove from every folder it's currently in.
+                                folders.filter { it.itemComponentKeys.contains(key) }.forEach { f ->
+                                    service.updateFolderWithItems(f.id, f.title, f.itemComponentKeys - key)
+                                }
+                                // Add to the chosen category (index 0 = None/uncategorized).
+                                if (which > 0) {
+                                    val target = folders[which - 1]
+                                    if (!target.itemComponentKeys.contains(key)) {
+                                        service.updateFolderWithItems(
+                                            target.id,
+                                            target.title,
+                                            target.itemComponentKeys + key,
+                                        )
+                                    }
+                                }
+                                // Rebuild the drawer so the change is reflected.
+                                launcher.recreate()
+                            }
+                        }
+                        .show()
+                }
+            }
         }
 
         val UNINSTALL =

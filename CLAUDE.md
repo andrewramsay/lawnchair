@@ -93,7 +93,11 @@ Files (all Lawnchair):
 - `views/SearchContainerView.kt` — hosts a top overlay tab strip (HorizontalScrollView of tabs) when mode on. Tap or horizontal fling → `switchCategory` (looping + scroll-to-top). The fling `GestureDetector` is fed from `dispatchTouchEvent` (not `onInterceptTouchEvent`, which gets cut off when the RecyclerView calls `requestDisallowInterceptTouchEvent` → inconsistent flings). Velocity threshold is the `drawerCategorySwipeThreshold` pref (settings slider, px/s). Opaque strip bg (`SurfaceDimColor`) so the list scrolls under it; `setPadding` override caps the drawer's wasted top padding to `insets.top + 8dp` (re-applied in `setInsets` once the real inset is known — else the strip tucks under the status bar).
 - `PreferenceManager2.kt` — `drawerCategoryTabs` pref. `AppDrawerPreferences.kt` — toggle + link to App Drawer Folders. strings: `nova_category_tabs_*`.
 
-Stages: (1) pref + filter ☑, (2) tab strip UI ☑ (scroll-reset, opaque, sits below status bar), (3) swipe-to-switch + looping ☑ (needs on-device confirm), (4) long-press "move to category" ☐, (5) polish ☐. Not committed yet.
+Stages: (1) pref + filter ☑, (2) tab strip UI ☑, (3) swipe-to-switch + looping ☑, (4) long-press "Move to category" ☑, (5) polish ☐.
+
+Stage 4: `LawnchairShortcut.MOVE_TO_CATEGORY` (registered in `LawnchairLauncher.getSupportedShortcuts`, shown only when category tabs on) → AlertDialog of "None (Apps)" + categories → writes to `FolderService` (exclusive: removes the app's key from all folders, adds to target) → `launcher.recreate()` to refresh (drawer folder list loads once via observeOnce, so recreate is the simple reliable refresh — revisit for a lighter reload if the flash annoys).
+
+Category apps are sorted alphabetically by label (folders store add-order). Stages 1–3 committed as `8c8bf291ee`; Stage 4 + sort pending commit.
 
 Extend native Personal/Work paged tabs to N categories. Category data = existing Drawer Folders Room DB (`data/folder/`, already has one-app-one-group exclusivity). Clone `WorkProfileManager` per category; N dynamic tab buttons in `PersonalWorkSlidingTabStrip`; add looping to `AllAppsPagedView`; `shouldShowTabs()` true when categories exist. Assignment = new long-press `SystemShortcut` in `LawnchairShortcut.kt` (clone `Customize`). Uncategorized → default "Apps" tab.
 
