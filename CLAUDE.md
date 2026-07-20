@@ -91,8 +91,12 @@ Extend native Personal/Work paged tabs to N categories. Category data = existing
 ### Phase 4 — Misc defaults ☑
 `doubleTapGestureHandler` default → `OpenAppDrawer` (double-tap home opens drawer). Wallpaper setting already exists in Lawnchair.
 
-### Phase 5 — Backup / restore ☐
-Existing backup (`backup/LawnchairBackup.kt`, `getFiles()`) already packs the DataStore file and the Room `AppDatabase` (both named `"preferences"`) → custom prefs + category assignments covered **for free**, as long as we reuse the existing DataStore and AppDatabase (don't create new ones). Only fix: add a WAL `checkpoint()` in `create()` before packing; verify round-trip.
+### Phase 5 — Backup / restore ◐ (works; one upstream bug to follow up)
+Existing backup (`backup/LawnchairBackup.kt`, `getFiles()`) already packs the DataStore file and the Room `AppDatabase` (both named `"preferences"`) → custom prefs + category assignments covered **for free**, as long as we reuse the existing DataStore and AppDatabase (don't create new ones). Verified round-trip debug→release (nova) on 2026-07-20: dock/folder layout + prefs restore correctly.
+
+**⚠️ Follow up later — restore-applies-only-on-second-run:** restore must be run **twice** before it takes effect (first run leaves the dock/home in default state; second run applies the backed-up layout). Reproduces on **stock upstream `16-dev`** (incl. the "restore Nova backup" path), so it's an **upstream restore bug**, not caused by this fork. TODO: investigate root cause, likely report/fix upstream.
+
+Optional robustness fix (not yet done): add a WAL `checkpoint()` in `LawnchairBackup.create()` before packing so freshly-changed data is flushed.
 
 ## Custom preferences added by this fork
 
