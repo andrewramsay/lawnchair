@@ -83,7 +83,7 @@ Remotes rewired, `nova` branch + `upstream-base` tag, `local.properties`, submod
 - **Animations** → rely on the OS "Remove animations" setting (Launcher3 animators respect the animator duration scale); no app code.
 - Already off from earlier: home rotation, icon packs, dock/home search bar.
 
-### Phase 3 — Swipeable looping category drawer ◐ (in progress)
+### Phase 3 — Swipeable looping category drawer ☑ (daily-driven)
 **Approach: isolated Lawnchair-layer, ZERO core Launcher3 edits** (changed from the earlier "extend native tabs" plan — the Personal/Work system is hardwired to 2 tabs across a 1871-line hot file, too rebase-hostile). The drawer container `SearchContainerView` and the list `LawnchairAlphabeticalAppsList` are already Lawnchair-owned, so everything lives there.
 
 Design: each **drawer folder** (existing `FolderService`/`FolderEntry` DB, with one-app-one-group exclusivity) = a category tab; a default "Apps" tab shows uncategorized apps. New pref `nova_drawer_category_tabs` (settings toggle in App Drawer prefs). Categories managed via existing App Drawer Folders settings.
