@@ -83,8 +83,17 @@ Remotes rewired, `nova` branch + `upstream-base` tag, `local.properties`, submod
 - **Animations** → rely on the OS "Remove animations" setting (Launcher3 animators respect the animator duration scale); no app code.
 - Already off from earlier: home rotation, icon packs, dock/home search bar.
 
-### Phase 3 — Swipeable looping category drawer ☐ (DEFERRED — revisit later)
-Biggest feature; postponed so the dock/folder + minimal build can be daily-driven first.
+### Phase 3 — Swipeable looping category drawer ◐ (in progress)
+**Approach: isolated Lawnchair-layer, ZERO core Launcher3 edits** (changed from the earlier "extend native tabs" plan — the Personal/Work system is hardwired to 2 tabs across a 1871-line hot file, too rebase-hostile). The drawer container `SearchContainerView` and the list `LawnchairAlphabeticalAppsList` are already Lawnchair-owned, so everything lives there.
+
+Design: each **drawer folder** (existing `FolderService`/`FolderEntry` DB, with one-app-one-group exclusivity) = a category tab; a default "Apps" tab shows uncategorized apps. New pref `nova_drawer_category_tabs` (settings toggle in App Drawer prefs). Categories managed via existing App Drawer Folders settings.
+
+Files (all Lawnchair):
+- `LawnchairAlphabeticalAppsList.kt` — `categoryTabsEnabled`, `currentCategoryIndex`, `categoryTitles`, `setCurrentCategory()` (wraps → looping), `onCategoriesChanged` callback; `addAppsWithSections` filters to the current category (flat A-Z, no inline folders); default tab = apps not in any folder.
+- `views/SearchContainerView.kt` — hosts a top overlay tab strip (HorizontalScrollView of tabs) when mode on. Tap or horizontal fling → `switchCategory` (looping + scroll-to-top). The fling `GestureDetector` is fed from `dispatchTouchEvent` (not `onInterceptTouchEvent`, which gets cut off when the RecyclerView calls `requestDisallowInterceptTouchEvent` → inconsistent flings). Velocity threshold is the `drawerCategorySwipeThreshold` pref (settings slider, px/s). Opaque strip bg (`SurfaceDimColor`) so the list scrolls under it; `setPadding` override caps the drawer's wasted top padding to `insets.top + 8dp` (re-applied in `setInsets` once the real inset is known — else the strip tucks under the status bar).
+- `PreferenceManager2.kt` — `drawerCategoryTabs` pref. `AppDrawerPreferences.kt` — toggle + link to App Drawer Folders. strings: `nova_category_tabs_*`.
+
+Stages: (1) pref + filter ☑, (2) tab strip UI ☑ (scroll-reset, opaque, sits below status bar), (3) swipe-to-switch + looping ☑ (needs on-device confirm), (4) long-press "move to category" ☐, (5) polish ☐. Not committed yet.
 
 Extend native Personal/Work paged tabs to N categories. Category data = existing Drawer Folders Room DB (`data/folder/`, already has one-app-one-group exclusivity). Clone `WorkProfileManager` per category; N dynamic tab buttons in `PersonalWorkSlidingTabStrip`; add looping to `AllAppsPagedView`; `shouldShowTabs()` true when categories exist. Assignment = new long-press `SystemShortcut` in `LawnchairShortcut.kt` (clone `Customize`). Uncategorized → default "Apps" tab.
 

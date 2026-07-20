@@ -422,6 +422,20 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.recreate() },
     )
 
+    // nova fork: Nova-style app-drawer category tabs — each drawer folder becomes a
+    // swipeable/looping tab showing only its apps; a default "Apps" tab holds the rest.
+    val drawerCategoryTabs = preference(
+        key = booleanPreferencesKey(name = "nova_drawer_category_tabs"),
+        defaultValue = false,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    // nova fork: horizontal fling velocity (px/s) needed to switch category. Lower = easier.
+    val drawerCategorySwipeThreshold = preference(
+        key = intPreferencesKey(name = "nova_drawer_category_swipe_threshold"),
+        defaultValue = 500,
+    )
+
     val appDrawerHapticFeedback = preference(
         key = booleanPreferencesKey(name = "app_drawer_haptic_feedback"),
         defaultValue = context.resources.getBoolean(R.bool.config_default_app_drawer_haptic_feedback),

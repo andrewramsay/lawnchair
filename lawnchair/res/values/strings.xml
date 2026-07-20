@@ -123,6 +123,12 @@
     <string name="caddy_beta">Caddy (beta)</string>
     <string name="caddy">Caddy</string>
 
+    <!-- nova fork -->
+    <string name="nova_category_tabs_label">App drawer categories</string>
+    <string name="nova_category_tabs_description">Show category tabs in the drawer. Each app-drawer folder becomes a swipeable tab; a default \"Apps\" tab holds everything else.</string>
+    <string name="nova_category_swipe_threshold_label">Category swipe threshold</string>
+    <string name="nova_category_swipe_threshold_description">Fling velocity (px/s) needed to switch category by swiping. Lower = easier to trigger.</string>
+
     <string name="app_drawer_folder">App drawer folders</string>
     <string name="selected_apps">Selected apps</string>
     <string name="add_apps">Add apps</string>

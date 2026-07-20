@@ -51,6 +51,7 @@ import app.lawnchair.ui.preferences.components.controls.WarningPreference
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
+import app.lawnchair.ui.preferences.navigation.AppDrawerFolder
 import app.lawnchair.ui.preferences.navigation.AppDrawerHiddenApps
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
@@ -91,6 +92,27 @@ fun AppDrawerPreferences(
             SearchBarPreference(SearchRoute.DRAWER_SEARCH, showLabel = false)
             SuggestionsPreference()
             AppDrawerHapticFeedbackPreference()
+            val categoryTabsAdapter = prefs2.drawerCategoryTabs.getAdapter()
+            SwitchPreference(
+                adapter = categoryTabsAdapter,
+                label = stringResource(id = R.string.nova_category_tabs_label),
+                description = stringResource(id = R.string.nova_category_tabs_description),
+            )
+            ExpandAndShrink(visible = categoryTabsAdapter.state.value) {
+                Column {
+                    NavigationActionPreference(
+                        label = stringResource(id = R.string.app_drawer_folder),
+                        destination = AppDrawerFolder,
+                    )
+                    SliderPreference(
+                        label = stringResource(id = R.string.nova_category_swipe_threshold_label),
+                        adapter = prefs2.drawerCategorySwipeThreshold.getAdapter(),
+                        step = 50,
+                        valueRange = 100..1500,
+                        showUnit = " px/s",
+                    )
+                }
+            }
         }
         PreferenceGroup(heading = stringResource(R.string.style)) {
             ColorPreference(preference = prefs2.appDrawerBackgroundColor)

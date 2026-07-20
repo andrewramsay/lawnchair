@@ -25,6 +25,7 @@ import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.views.ActivityContext
+import com.patrykmichalik.opto.core.firstBlocking
 import com.patrykmichalik.opto.core.onEach
 import java.util.function.Predicate
 
@@ -49,6 +50,36 @@ class LawnchairAlphabeticalAppsList<T>(
     private var folderList = mutableListOf<FolderEntry>()
     private val filteredList = mutableListOf<AppInfo>()
 
+    // nova fork: category-tabs mode. currentCategoryIndex 0 = default "Apps" (uncategorized),
+    // 1..N map to folderList[index-1]. categoryTitles drives the drawer tab strip.
+    private var categoryTabsEnabled = prefs2.drawerCategoryTabs.firstBlocking()
+    var currentCategoryIndex = 0
+        private set
+
+    val categoryTitles: List<String>
+        get() = if (categoryTabsEnabled) {
+            listOf(context.getString(com.android.launcher3.R.string.all_apps_button_label)) +
+                folderList.map { it.title }
+        } else {
+            emptyList()
+        }
+
+    val categoryTabsActive: Boolean get() = categoryTabsEnabled
+
+    /** Invoked when the set of categories (or the mode) changes, so the tab strip can rebuild. */
+    var onCategoriesChanged: (() -> Unit)? = null
+
+    /** Switch the visible category. Wraps around (looping) and rebuilds the list. */
+    fun setCurrentCategory(index: Int) {
+        val count = categoryTitles.size
+        if (count == 0) return
+        val wrapped = ((index % count) + count) % count
+        if (wrapped != currentCategoryIndex) {
+            currentCategoryIndex = wrapped
+            onAppsUpdated()
+        }
+    }
+
     private val folderOrder get() = FolderOrderUtils.stringToIntList(prefs.drawerListOrder.get())
 
     init {
@@ -61,6 +92,12 @@ class LawnchairAlphabeticalAppsList<T>(
             }
         } catch (t: Throwable) {
             Log.w(TAG, "Failed to initialize hidden apps", t)
+        }
+        prefs2.drawerCategoryTabs.onEach(launchIn = context.launcher.lifecycleScope) {
+            categoryTabsEnabled = it
+            currentCategoryIndex = 0
+            onCategoriesChanged?.invoke()
+            onAppsUpdated()
         }
         observeFolders()
     }
@@ -78,6 +115,8 @@ class LawnchairAlphabeticalAppsList<T>(
                         if (index == -1) Int.MAX_VALUE else index
                     }
                     .toMutableList()
+                if (currentCategoryIndex >= folderList.size + 1) currentCategoryIndex = 0
+                onCategoriesChanged?.invoke()
                 updateAdapterItems()
             }
         }
@@ -100,6 +139,24 @@ class LawnchairAlphabeticalAppsList<T>(
 
         // Show app drawer folders only on main profile, to prevent state complexity
         if (isWorkOrPrivateSpace(appList)) return super.addAppsWithSections(appList, position)
+
+        // nova fork: category-tabs mode — show only the current category's apps (flat, A-Z
+        // sectioned, no inline folders). Default tab (index 0) shows uncategorized apps.
+        if (categoryTabsEnabled) {
+            val categorized = folderList.flatMap { it.itemComponentKeys }.toSet()
+            val appsForCategory: List<AppInfo?> = if (currentCategoryIndex <= 0) {
+                appList.filter { it != null && it.toComponentKey().toString() !in categorized }
+            } else {
+                folderList.getOrNull(currentCategoryIndex - 1)?.itemComponentKeys?.mapNotNull { keyString ->
+                    ComponentKey.fromString(keyString)?.let { appsStore.getApp(it) as? AppInfo }
+                } ?: emptyList()
+            }
+            // Categories store apps in the order they were added; sort alphabetically by label.
+            val sorted = appsForCategory
+                .filterNotNull()
+                .sortedBy { it.title?.toString()?.lowercase() ?: "" }
+            return super.addAppsWithSections(sorted, position)
+        }
 
         if (!drawerListDefault) {
             val validApps = appList.mapNotNull { it }
