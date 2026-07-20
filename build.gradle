@@ -234,7 +234,7 @@ android {
         }
 
         release {
-            resValue("string", "derived_app_name", "Lawnchair")
+            resValue("string", "derived_app_name", "Lawnchair Nova")
             minifyEnabled true
             shrinkResources true
             pseudoLocalesEnabled false
@@ -270,7 +270,9 @@ android {
         }
 
         nightly {
-            applicationId 'app.lawnchair.nightly'
+            // nova fork: unique applicationId so this fork coexists with any stock Lawnchair
+            // (stable/nightly) and installs cleanly. Debug -> app.lawnchair.nova.debug.
+            applicationId 'app.lawnchair.nova'
             dimension "channel"
         }
 

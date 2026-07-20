@@ -4,6 +4,8 @@ Personal fork of [Lawnchair](https://github.com/LawnchairLauncher/lawnchair) `16
 
 Fork: <https://github.com/andrewramsay/lawnchair> · Target device: **Pixel 8a / GrapheneOS (Android 17)**, portrait only.
 
+**App identity:** the fork uses its own applicationId `app.lawnchair.nova` (debug: `app.lawnchair.nova.debug`), so it coexists with any stock Lawnchair and installs cleanly. Release label: "Lawnchair Nova". Release is signed with the debug key (no `keystore.properties`). Note: our builds can't update-install over a stock Lawnchair (different signature) — different package id avoids that entirely.
+
 ## Motivation / what Nova gave us that other launchers don't
 
 - **Dock of folders** just above the nav bar: tight, no wasted gap, each folder holds up to ~6 apps and shows 4 preview icons. Tapping opens a folder *directly adjacent* to the dock with minimal padding and **no labels**. This is the #1 pain point — other launchers leave big gaps and oversized/padded folders.
@@ -21,11 +23,14 @@ To keep upstream rebases clean:
 ## Build & run
 
 ```bash
-# Debug APK (installs alongside stock Lawnchair as app.lawnchair.nightly)
-./gradlew :assembleLawnWithQuickstepNightlyDebug
-# Install to connected device
+# Debug APK (app.lawnchair.nightly.debug) — fast build, slower runtime
 ./gradlew :installLawnWithQuickstepNightlyDebug
+# Release APK (app.lawnchair.nightly) — R8 minified, faster runtime, slower build.
+# Signed with the debug key (no keystore.properties present → build.gradle fallback).
+./gradlew :installLawnWithQuickstepNightlyRelease
 ```
+Debug and release are **separate installs** (`.debug` suffix). To move config between
+them, use in-app Backup → Restore (also the Phase 5 backup test).
 
 Variant dimensions: `app`(lawn) × `recents`(withQuickstep) × `channel`(github/nightly/play). We use **nightly** (installs as `app.lawnchair.nightly`, sits alongside stock Lawnchair). Device: `48091JEKB00237`.
 Env: SDK at `~/Android/Sdk` via `local.properties`; submodule `platform_frameworks_libs_systemui` must be initialized (`git submodule update --init --recursive`). JDK 21.
@@ -78,11 +83,13 @@ Remotes rewired, `nova` branch + `upstream-base` tag, `local.properties`, submod
 - **Animations** → rely on the OS "Remove animations" setting (Launcher3 animators respect the animator duration scale); no app code.
 - Already off from earlier: home rotation, icon packs, dock/home search bar.
 
-### Phase 3 — Swipeable looping category drawer ☐
+### Phase 3 — Swipeable looping category drawer ☐ (DEFERRED — revisit later)
+Biggest feature; postponed so the dock/folder + minimal build can be daily-driven first.
+
 Extend native Personal/Work paged tabs to N categories. Category data = existing Drawer Folders Room DB (`data/folder/`, already has one-app-one-group exclusivity). Clone `WorkProfileManager` per category; N dynamic tab buttons in `PersonalWorkSlidingTabStrip`; add looping to `AllAppsPagedView`; `shouldShowTabs()` true when categories exist. Assignment = new long-press `SystemShortcut` in `LawnchairShortcut.kt` (clone `Customize`). Uncategorized → default "Apps" tab.
 
-### Phase 4 — Misc defaults ☐
-Default `doubleTapGestureHandler = OpenAppDrawer` (already fully implemented, just Sleep by default). Wallpaper setting already exists.
+### Phase 4 — Misc defaults ☑
+`doubleTapGestureHandler` default → `OpenAppDrawer` (double-tap home opens drawer). Wallpaper setting already exists in Lawnchair.
 
 ### Phase 5 — Backup / restore ☐
 Existing backup (`backup/LawnchairBackup.kt`, `getFiles()`) already packs the DataStore file and the Room `AppDatabase` (both named `"preferences"`) → custom prefs + category assignments covered **for free**, as long as we reuse the existing DataStore and AppDatabase (don't create new ones). Only fix: add a WAL `checkpoint()` in `create()` before packing; verify round-trip.
