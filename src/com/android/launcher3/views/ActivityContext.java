@@ -17,7 +17,7 @@ package com.android.launcher3.views;
 
 import static android.window.SplashScreen.SPLASH_SCREEN_STYLE_SOLID_COLOR;
 
-import static com.android.launcher3.BuildConfigs.WIDGETS_ENABLED;
+import static com.android.launcher3.BuildConfigs.DEEP_SHORTCUTS_ENABLED;
 import static com.android.launcher3.LauncherSettings.Animation.DEFAULT_NO_ICON;
 import static com.android.launcher3.Utilities.allowBGLaunch;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_ALLAPPS_KEYBOARD_CLOSED;
@@ -464,7 +464,9 @@ public interface ActivityContext extends SavedStateRegistryOwner {
         boolean isShortcut = (item instanceof WorkspaceItemInfo)
                 && item.itemType == LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
                 && !((WorkspaceItemInfo) item).isPromise();
-        if (isShortcut && !WIDGETS_ENABLED) {
+        // nova fork: deep shortcuts (e.g. Vanadium "Add to Home screen") stay on even with
+        // widgets disabled — gate on DEEP_SHORTCUTS_ENABLED, not WIDGETS_ENABLED.
+        if (isShortcut && !DEEP_SHORTCUTS_ENABLED) {
             return null;
         }
         ActivityOptionsWrapper options = v != null ? getActivityLaunchOptions(v, item)

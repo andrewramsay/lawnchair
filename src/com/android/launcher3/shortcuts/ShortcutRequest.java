@@ -16,7 +16,7 @@
 
 package com.android.launcher3.shortcuts;
 
-import static com.android.launcher3.BuildConfigs.WIDGETS_ENABLED;
+import static com.android.launcher3.BuildConfigs.DEEP_SHORTCUTS_ENABLED;
 
 import android.content.ComponentName;
 import android.content.Context;
@@ -47,7 +47,7 @@ public class ShortcutRequest {
             | ShortcutQuery.FLAG_MATCH_MANIFEST;
     public static final int PINNED = ShortcutQuery.FLAG_MATCH_PINNED;
 
-    private final ShortcutQuery mQuery = !WIDGETS_ENABLED ? null : new ShortcutQuery();
+    private final ShortcutQuery mQuery = !DEEP_SHORTCUTS_ENABLED ? null : new ShortcutQuery();
 
     private final Context mContext;
     private final UserHandle mUserHandle;
@@ -74,7 +74,7 @@ public class ShortcutRequest {
      * @return A list of ShortcutInfo's associated with the given package.
      */
     public ShortcutRequest forPackage(String packageName, @Nullable List<String> shortcutIds) {
-        if (WIDGETS_ENABLED && packageName != null) {
+        if (DEEP_SHORTCUTS_ENABLED && packageName != null) {
             mQuery.setPackage(packageName);
             mQuery.setShortcutIds(shortcutIds);
         }
@@ -82,7 +82,7 @@ public class ShortcutRequest {
     }
 
     public ShortcutRequest withContainer(@Nullable ComponentName activity) {
-        if (WIDGETS_ENABLED) {
+        if (DEEP_SHORTCUTS_ENABLED) {
             if (activity == null) {
                 mFailed = true;
             } else {
@@ -93,7 +93,7 @@ public class ShortcutRequest {
     }
 
     public QueryResult query(int flags) {
-        if (!WIDGETS_ENABLED || mFailed) {
+        if (!DEEP_SHORTCUTS_ENABLED || mFailed) {
             return QueryResult.DEFAULT;
         }
         mQuery.setQueryFlags(flags);
@@ -109,7 +109,7 @@ public class ShortcutRequest {
 
     public static class QueryResult extends ArrayList<ShortcutInfo> {
 
-        static final QueryResult DEFAULT = new QueryResult(!WIDGETS_ENABLED);
+        static final QueryResult DEFAULT = new QueryResult(!DEEP_SHORTCUTS_ENABLED);
 
         private final boolean mWasSuccess;
 

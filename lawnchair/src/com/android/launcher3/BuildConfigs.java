@@ -38,6 +38,10 @@ public final class BuildConfigs {
 
     // nova fork: widgets disabled (no widget picker / support). Flip to true to restore.
     public static final boolean WIDGETS_ENABLED = false;
+    // nova fork: deep shortcuts (pinned app shortcuts, e.g. Vanadium "Add to Home screen",
+    // and the long-press "shortcuts" popup) kept on independently of WIDGETS_ENABLED.
+    // Upstream ties both to WIDGETS_ENABLED (Go-edition assumption); we only want widgets off.
+    public static final boolean DEEP_SHORTCUTS_ENABLED = true;
     // nova fork: notification dots disabled (user relies on real notifications). Flip to true to restore.
     public static final boolean NOTIFICATION_DOTS_ENABLED = false;
 }

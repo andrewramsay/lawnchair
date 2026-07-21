@@ -16,6 +16,7 @@
 
 package com.android.launcher3.model;
 
+import static com.android.launcher3.BuildConfigs.DEEP_SHORTCUTS_ENABLED;
 import static com.android.launcher3.BuildConfigs.WIDGETS_ENABLED;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 
@@ -122,7 +123,7 @@ public class BaseLauncherBinder {
      * BindDeepShortcuts is abstract because it is a no-op for the go launcher.
      */
     public void bindDeepShortcuts() {
-        if (!WIDGETS_ENABLED) {
+        if (!DEEP_SHORTCUTS_ENABLED) {
             return;
         }
         final HashMap<ComponentKey, Integer> shortcutMapCopy;

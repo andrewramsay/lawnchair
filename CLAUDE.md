@@ -4,7 +4,7 @@ Personal fork of [Lawnchair](https://github.com/LawnchairLauncher/lawnchair) `16
 
 Fork: <https://github.com/andrewramsay/lawnchair> · Target device: **Pixel 8a / GrapheneOS (Android 17)**, portrait only.
 
-**App identity:** the fork uses its own applicationId `app.lawnchair.nova` (debug: `app.lawnchair.nova.debug`), so it coexists with any stock Lawnchair and installs cleanly. Release label: "Lawnchair Nova". Release is signed with the debug key (no `keystore.properties`). Note: our builds can't update-install over a stock Lawnchair (different signature) — different package id avoids that entirely.
+**App identity:** the fork uses its own applicationId `app.lawnchair.nova` (debug: `app.lawnchair.nova.debug`), so it coexists with any stock Lawnchair and installs cleanly. Release label: "Lawnchair Nova". Release is signed with a dedicated keystore (`nova-release.jks` + `keystore.properties`, both gitignored, kept at repo root so they ride the existing Seafile sync across all 3 machines — same signature everywhere, so release updates install cleanly on every machine). Note: our builds can't update-install over a stock Lawnchair (different signature) — different package id avoids that entirely.
 
 ## Motivation / what Nova gave us that other launchers don't
 
@@ -26,7 +26,7 @@ To keep upstream rebases clean:
 # Debug APK (app.lawnchair.nightly.debug) — fast build, slower runtime
 ./gradlew :installLawnWithQuickstepNightlyDebug
 # Release APK (app.lawnchair.nightly) — R8 minified, faster runtime, slower build.
-# Signed with the debug key (no keystore.properties present → build.gradle fallback).
+# Signed with dedicated nova-release.jks via keystore.properties (repo root, gitignored, Seafile-synced).
 ./gradlew :installLawnWithQuickstepNightlyRelease
 ```
 Debug and release are **separate installs** (`.debug` suffix). To move config between
@@ -132,6 +132,9 @@ _(keep this list current as prefs are added)_
 
 - `nova_dock_gapless_mode` (bool, default true, `PreferenceManager2`) — (1) dock sits flush above nav bar (no QSB gap), (2) dock folders open flush above the dock, (3) suppresses the workspace/hotseat scale-down when a folder opens (dock stays put; dim scrim kept).
 
+### BuildConfigs flags added by this fork
+- `DEEP_SHORTCUTS_ENABLED = true` (`lawnchair/src/com/android/launcher3/BuildConfigs.java`) — upstream ties deep shortcuts (pinned app shortcuts, e.g. Vanadium "Add to Home screen", and the long-press "shortcuts" popup) to `WIDGETS_ENABLED` (Go-edition assumption that no widgets means no shortcuts either). We only want widgets off, so this decouples them. Swapped in at the 4 real gate sites: `ActivityContext.startActivitySafely` (was silently no-op'ing the launch — this was the actual bug), `ShortcutUtil.supportsDeepShortcuts`, `ShortcutRequest` (query gating), `BaseLauncherBinder.bindDeepShortcuts`. `WidgetsModel.java` was NOT touched — its "shortcuts" are legacy `ShortcutConfigActivityInfo` widget-picker entries, a different and unrelated API.
+
 ### Changed upstream defaults (reversible via settings)
 - `config_default_hotseat_mode`: `lawnchair` → `disabled` (no dock search bar).
 - `showIconLabelsOnHomeScreenFolder`: default → `false` (label-less folders; home-screen labels unaffected).
@@ -152,6 +155,10 @@ _(keep this list current as prefs are added)_
 - `FolderSpringAnimatorSet.kt` — `addScrimAnimators()` gate workspace/hotseat scale on `dockGaplessMode` (+2 imports).
 - `DeviceProfile.java` — `applyNovaFolderTightening()` (icons 0.72, cellW 0.72, cellH=1.2×icon, top pad 0.25, footer=top for symmetric edges, inter-cell gutter = intra-cell gap → doubles inter-icon spacing), called from BOTH the responsive branch and the end of `updateFolderCellSize()` (device uses the non-responsive path). Constants tunable there.
 - `Folder.java` — `NOVA_DOCK_FOLDER_GAP_DP=16`: dock folder nudged down toward the dock on open (in `centerAboutIcon`).
+- `ActivityContext.java` — `startActivitySafely()` gate on shortcut launch: `WIDGETS_ENABLED` → `DEEP_SHORTCUTS_ENABLED` (+1 import).
+- `ShortcutUtil.java` — `supportsDeepShortcuts()`: `WIDGETS_ENABLED` → `DEEP_SHORTCUTS_ENABLED` (+1 import).
+- `ShortcutRequest.java` — all query-gating checks: `WIDGETS_ENABLED` → `DEEP_SHORTCUTS_ENABLED` (+1 import).
+- `BaseLauncherBinder.java` — `bindDeepShortcuts()` only (not `bindWidgets()`): `WIDGETS_ENABLED` → `DEEP_SHORTCUTS_ENABLED` (+1 import).
 
 ### Deferred / decided-against
 - **Dock icon sizing (80%)**: skipped — Launcher3 renders hotseat icons at the shared workspace `iconSizePx` (no `DISPLAY_HOTSEAT`), and dock folder previews use another path; a dock-only size needs a new hotseat icon-size path. User opted to live without it.
