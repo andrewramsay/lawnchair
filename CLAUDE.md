@@ -69,7 +69,6 @@ Phases 1–5 done and committed on `nova` (daily-driven). Optional leftovers, no
 - **Stage 5 polish — drawer category refresh:** after "Move to category", `MoveToCategory.onClick` calls `launcher.recreate()` (brief flash) because the drawer folder list loads once (`LawnchairAlphabeticalAppsList.observeFolders` uses `observeOnce`). Replace with a lighter in-place refresh: re-query folders + `onCategoriesChanged` + `onAppsUpdated` (or switch `observeFolders` to a live observer that survives).
 - **Tab-strip styling:** current strip is functional (plain TextViews, `SurfaceDimColor` bg, white/gray). Could match Material theme colors / active underline, and confirm it looks right in light mode.
 - **Backup hardening:** add a WAL `checkpoint()` in `LawnchairBackup.create()` before packing (see Phase 5).
-- **Upstream restore-twice bug:** investigate + report upstream (see Phase 5). Not our bug.
 - **Trial rebase:** `git fetch upstream && git rebase upstream/16-dev` on `nova` to confirm the guarded edits replay cleanly. Only 4 core files touched (all commented `// nova fork`): `DeviceProfile.java`, `FolderGridOrganizer.java`, `Folder.java`, `FolderSpringAnimatorSet.kt`. Phase 3 touches zero core files.
 - **Push to fork:** `nova` + `upstream-base` tag are **not yet pushed** to `origin` (github.com/andrewramsay/lawnchair). Recommended before/after switching machines.
 
@@ -119,10 +118,10 @@ Extend native Personal/Work paged tabs to N categories. Category data = existing
 ### Phase 4 — Misc defaults ☑
 `doubleTapGestureHandler` default → `OpenAppDrawer` (double-tap home opens drawer). Wallpaper setting already exists in Lawnchair.
 
-### Phase 5 — Backup / restore ◐ (works; one upstream bug to follow up)
+### Phase 5 — Backup / restore ☑ (restore-twice bug fixed)
 Existing backup (`backup/LawnchairBackup.kt`, `getFiles()`) already packs the DataStore file and the Room `AppDatabase` (both named `"preferences"`) → custom prefs + category assignments covered **for free**, as long as we reuse the existing DataStore and AppDatabase (don't create new ones). Verified round-trip debug→release (nova) on 2026-07-20: dock/folder layout + prefs restore correctly.
 
-**⚠️ Follow up later — restore-applies-only-on-second-run:** restore must be run **twice** before it takes effect (first run leaves the dock/home in default state; second run applies the backed-up layout). Reproduces on **stock upstream `16-dev`** (incl. the "restore Nova backup" path), so it's an **upstream restore bug**, not caused by this fork. TODO: investigate root cause, likely report/fix upstream.
+**Fixed — restore-applies-only-on-second-run:** root cause was `ModelDbController`'s persisted `EMPTY_DATABASE_CREATED` pref flag (unrelated to the db file itself) being stale-true from earlier in the install's life. `LawnchairBackup.restore()` rewrites the db file but never touched that flag, so the first post-restore cold start's `shouldResetDb()` saw the stale flag and wiped the freshly-restored db back to the default layout — `loadDefaultFavoritesIfNecessary()` clears the flag as a side effect of that reseed, which is why a second restore attempt then worked. Reproduces on stock upstream `16-dev` too — worth reporting upstream. Fix: `LawnchairBackup.restore()` now calls `dbController.clearEmptyDbFlag()` after writing the restored db into place (`lawnchair/src/app/lawnchair/backup/LawnchairBackup.kt`).
 
 Optional robustness fix (not yet done): add a WAL `checkpoint()` in `LawnchairBackup.create()` before packing so freshly-changed data is flushed.
 
