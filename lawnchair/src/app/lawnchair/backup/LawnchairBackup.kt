@@ -83,6 +83,12 @@ class LawnchairBackup(
 
         var dbController = ModelDbController(context)
         RestoreDbTask.performRestore(context, dbController)
+        // The EMPTY_DATABASE_CREATED pref flag is stale from before this restore and isn't
+        // touched by the file operations above. Left set, the next cold start's
+        // ModelDbController.shouldResetDb() treats the freshly-restored db as empty and
+        // wipes it back to the default layout (only clearing the flag as a side effect,
+        // which is why a second restore attempt then works).
+        dbController.clearEmptyDbFlag()
     }
 
     private suspend fun readZip(handlers: Map<String, suspend (InputStream) -> Unit>) {
